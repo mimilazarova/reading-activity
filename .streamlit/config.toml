@@ -1,0 +1,33 @@
+# Reading Activity theme: palette colours only, see color_palette.md.
+[theme]
+base = "light"
+
+[theme.light]
+backgroundColor = "#EDEAE3"           # moonlight
+secondaryBackgroundColor = "#9BA8A0" # silver sage: inputs and panels
+textColor = "#1B1F3B"                 # midnight
+primaryColor = "#6B2D3E"              # merlot: buttons and toggles
+linkColor = "#7A6C9C"                 # dusk violet
+borderColor = "#7A6C9C"               # dusk violet
+codeBackgroundColor = "#E8B4A0"       # pét-nat blush: the caption box
+codeTextColor = "#1B1F3B"             # midnight
+grayColor = "#9BA8A0"                 # silver sage: heading dividers
+blueColor = "#7A6C9C"                 # dusk violet: info boxes
+blueBackgroundColor = "#E8B4A0"       # pét-nat blush
+blueTextColor = "#1B1F3B"             # midnight
+redColor = "#6B2D3E"                  # merlot: errors
+
+[theme.dark]
+backgroundColor = "#1B1F3B"           # midnight
+secondaryBackgroundColor = "#7A6C9C"  # dusk violet: inputs and panels
+textColor = "#EDEAE3"                 # moonlight
+primaryColor = "#D49A5B"              # orange wine amber: buttons and toggles
+linkColor = "#E8B4A0"                 # pét-nat blush
+borderColor = "#9BA8A0"               # silver sage
+codeBackgroundColor = "#6B2D3E"       # merlot: the caption box
+codeTextColor = "#EDEAE3"             # moonlight
+grayColor = "#9BA8A0"                 # silver sage: heading dividers
+blueColor = "#E8B4A0"                 # pét-nat blush: info boxes
+blueBackgroundColor = "#7A6C9C"       # dusk violet
+blueTextColor = "#EDEAE3"             # moonlight
+redColor = "#D49A5B"                  # orange wine amber: errors
