@@ -117,9 +117,7 @@ def watch_theme():
 
 
 def show_logo(name):
-    """The cat logo: logos/moonlight.* (light), midnight.* (dark) or christmas.* (Christmas mode).
-
-    Any of png, svg, jpg or webp."""
+    """The cat logo: logos/logo.png (transparent, for light and dark) or christmas.* (Christmas mode)."""
     found = sorted(Path(__file__).parent.glob(f"logos/{name}.*"))
     if found:
         st.image(str(found[0]), width=140 if name == "christmas" else 210, alt="Reading Activity logo")  # light and dark 1.5x
@@ -139,7 +137,7 @@ with st.container(horizontal_alignment="center"), st.container(width=1100):
     if christmas:
         st.html(CHRISTMAS_CSS)
     with st.container(horizontal_alignment="center"):
-        show_logo("christmas" if christmas else "midnight" if st.context.theme.type == "dark" else "moonlight")
+        show_logo("christmas" if christmas else "logo")
         st.title("🎄 Reading Activity 🎄" if christmas else "Reading Activity",
                  anchor=False, text_alignment="center")
         st.toggle("Christmas mode", value=CHRISTMAS_AT_START, key="christmas")
