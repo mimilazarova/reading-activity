@@ -3,7 +3,7 @@
 from functools import lru_cache, partial
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont, ImageOps, features
 
 from stats import duration, pace, progress, wine_glasses
 
@@ -15,7 +15,8 @@ MERLOT = "#6B2D3E"  # Christmas card red
 BLUSH = "#E8B4A0"
 VIOLET = "#7A6C9C"  # dusk violet, around the stats on the card
 SAGE = (155, 168, 160, 255)  # silver sage, the empty part of the progress bar
-LINING = ["lnum"]  # Raleway's default digits sit at uneven heights
+# Raleway's default digits sit at uneven heights; lining digits need libraqm, so skip them without it
+LINING = ["lnum"] if features.check("raqm") else None
 RATIOS = {"9:16": (1080, 1920), "4:5": (1080, 1350), "1:1": (1080, 1080)}  # Instagram
 PRESETS = ["Session", "Progress", "Minimal"]
 MAX_GLASSES = 10  # more than this and the row of glasses would get too small

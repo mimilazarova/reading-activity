@@ -162,6 +162,8 @@ with st.container(horizontal_alignment="center"), st.container(width=1100):
         #                   help=None if credentials else "Add Anthropic credentials to enable AI")
         ai_on = False
         upload = st.file_uploader("Drag and drop a photo", type=["jpg", "jpeg", "png", "webp", "heic", "heif"])
+        st.caption("Your photo is only used to make the images: it is never saved. "
+                   "Book search by [Open Library](https://openlibrary.org).")
         photo = None
         digest = None
         if upload:
@@ -170,6 +172,7 @@ with st.container(horizontal_alignment="center"), st.container(width=1100):
             try:
                 original = Image.open(BytesIO(raw))
                 photo = ImageOps.exif_transpose(original)
+                photo.thumbnail((2000, 2000))  # images are 1080px wide: this saves memory
             except OSError:
                 st.error("Couldn't open that photo.")
             if photo and state.get("photo") != digest:  # a new photo

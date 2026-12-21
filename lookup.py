@@ -1,8 +1,12 @@
 """Open Library search. No key needed."""
 
+import os
+
 import requests
 
-HEADERS = {"User-Agent": "ReadingActivity/0.1"}
+# Open Library asks apps to name a contact. Set OPENLIBRARY_CONTACT as a secret (never commit it).
+CONTACT = os.environ.get("OPENLIBRARY_CONTACT")
+HEADERS = {"User-Agent": f"ReadingActivity/0.1 ({CONTACT})" if CONTACT else "ReadingActivity/0.1"}
 
 
 def parse(response):
