@@ -27,6 +27,6 @@ def cover_url(cover_id):
 
 def search(title):
     params = {"title": title, "limit": 3, "fields": "key,title,author_name,number_of_pages_median,cover_i"}
-    response = requests.get("https://openlibrary.org/search.json", params=params, headers=HEADERS, timeout=5)
+    response = requests.get("https://openlibrary.org/search.json", params=params, headers=HEADERS, timeout=10)  # Open Library can take over 5 s
     response.raise_for_status()
     return parse(response.json())
