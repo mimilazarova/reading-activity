@@ -54,8 +54,38 @@ def find_books(title, ai_on, source="Open Library", guess=None):
     return []
 
 
+LIVE = "400ms"  # fields count this long after you stop typing, no Enter needed
+
+
+def whole_number(where, label, key, minimum, on_change=None):
+    """A text field for a whole number that counts as you type (st.number_input has no live mode).
+    Returns the number, or None if it's empty or not a valid number."""
+    row = where.container(key=f"num-{key}")  # STEPPER_CSS puts the buttons inside the box
+    text = row.text_input(label, key=key, live=LIVE, on_change=on_change).strip()
+    row.button("−", key=f"{key}-down", type="tertiary", help="One less", on_click=step, args=(key, -1, minimum, on_change))
+    row.button("+", key=f"{key}-up", type="tertiary", help="One more", on_click=step, args=(key, 1, minimum, on_change))
+    if not text:
+        return None
+    if text.isdigit() and int(text) >= minimum:
+        return int(text)
+    where.caption(f":red[Whole number of {minimum} or more]")
+    return None
+
+
+def step(key, change, minimum, on_change=None):
+    """The − and + buttons next to a number field."""
+    state[key] = str(max(minimum, (number(key) or 0) + change))
+    if on_change:
+        on_change()
+
+
+def number(key):
+    text = str(state.get(key) or "").strip()
+    return int(text) if text.isdigit() else None
+
+
 def look_up(ai_on):
-    """Runs on Enter in the title field, and from the button."""
+    """Runs when you pause typing in the title field, and from the button."""
     if not state.title.strip():
         return
     try:
@@ -69,12 +99,15 @@ def look_up(ai_on):
 def use_book(book):
     state.title, state.author = book["title"], book["author"]
     if book["pages"] and book["pages"] > 0:
-        state.total = book["pages"]
+        state.total = str(book["pages"])
     state.matches = []
 
 
 def tidy_time():
-    state.hours, state.minutes = normalise_time(state.hours or 0, state.minutes or 0)
+    hours, minutes = number("hours") or 0, number("minutes")
+    if minutes and minutes >= 60:  # only once it's over an hour, so typing isn't interrupted
+        hours, minutes = normalise_time(hours, minutes)
+        state.hours, state.minutes = str(hours), str(minutes)
 
 
 # Christmas mode, the third mode next to light and dark. Streamlit themes only come as light and
@@ -82,6 +115,24 @@ def tidy_time():
 # the plain light or dark theme instead. The toggle under the title switches it either way.
 CHRISTMAS_AT_START = True
 # Christmas palette: merlot red, silver sage green, amber gold, moonlight snow, on midnight.
+# The − and + buttons sit inside the right end of each number box, like st.number_input's.
+STEPPER_CSS = """
+<style>
+[class*="st-key-num-"] { position: relative; gap: 0; }
+[class*="st-key-num-"] [class*="-down"], [class*="st-key-num-"] [class*="-up"] {
+  position: absolute; bottom: 0; width: 2.2rem !important; height: 2.5rem; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+[class*="st-key-num-"] [class*="-down"] { right: 2.3rem; }
+[class*="st-key-num-"] [class*="-up"] { right: 0.1rem; }
+[class*="st-key-num-"] button { min-height: 0; height: 2.3rem; width: 2.1rem; padding: 0; font-size: 1.1rem;
+  border: none !important; background: transparent !important; color: inherit; }
+[class*="st-key-num-"] input { padding-right: 4.8rem; }
+/* the session title shows its suggestion as a placeholder: give it the same colour as typed text */
+.stApp .st-key-session input::placeholder { color: inherit; -webkit-text-fill-color: currentColor; opacity: 1; }
+</style>
+"""
+
 CHRISTMAS_CSS = """
 <style>
 .stApp, [data-testid="stHeader"] { background: #1B1F3B; }
@@ -133,6 +184,7 @@ st.set_page_config(page_title="Reading Activity", page_icon="📖", layout="wide
 with st.container(horizontal_alignment="center"), st.container(width=1100):
     state.theme_seen = st.context.theme.type
     watch_theme()
+    st.html(STEPPER_CSS)
     christmas = state.get("christmas", CHRISTMAS_AT_START)
     if christmas:
         st.html(CHRISTMAS_CSS)
@@ -145,7 +197,7 @@ with st.container(horizontal_alignment="center"), st.container(width=1100):
 
     state.setdefault("date", datetime.now().date())
     state.setdefault("time", datetime.now().time().replace(second=0, microsecond=0))
-    state.setdefault("hours", 0)
+    state.setdefault("hours", "0")
 
     # Three columns on desktop, stacked with a divider under each heading on mobile.
     # They are filled out of order: the photo comes first because it can set the book matches.
@@ -160,8 +212,7 @@ with st.container(horizontal_alignment="center"), st.container(width=1100):
         #                   help=None if credentials else "Add Anthropic credentials to enable AI")
         ai_on = False
         upload = st.file_uploader("Drag and drop a photo", type=["jpg", "jpeg", "png", "webp", "heic", "heif"])
-        st.caption("Your photo is only used to make the images: it is never saved. "
-                   "Book search by [Open Library](https://openlibrary.org).")
+        st.caption("Your photo is only used to make the images: it is never saved.")
         photo = None
         digest = None
         if upload:
@@ -193,8 +244,9 @@ with st.container(horizontal_alignment="center"), st.container(width=1100):
 
     with book_col:
         st.subheader("Book", divider="gray")
-        st.text_input("Title", key="title", on_change=look_up, args=(ai_on,))
+        st.text_input("Title", key="title", live="700ms", on_change=look_up, args=(ai_on,))
         st.button("Look up book", disabled=not state.title.strip(), on_click=look_up, args=(ai_on,))
+        st.caption("Book search by [Open Library](https://openlibrary.org).")
         if "message" in state:
             st.warning(state.pop("message"))
         for i, book in enumerate(state.get("matches", [])):
@@ -206,27 +258,28 @@ with st.container(horizontal_alignment="center"), st.container(width=1100):
                 info.markdown(f"**{book['title']}**  \n{book['author']}{pages}")
                 info.caption(book["source"])
                 info.button("Use this", key=f"use{i}", on_click=use_book, args=(book,))
-        st.text_input("Author", key="author")
+        st.text_input("Author", key="author", live=LIVE)
 
     with stats_col:
         st.subheader("Activity", divider="gray")
-        pages = st.number_input("Pages read", min_value=1, value=None)
+        st.caption("\\* required")
+        pages = whole_number(st, "Pages read \\*", "pages", 1)
         h, m = st.columns(2)
-        h.number_input("Hours", min_value=0, key="hours", on_change=tidy_time)
-        m.number_input("Minutes", min_value=0, value=None, key="minutes", on_change=tidy_time)
+        whole_number(h, "Hours", "hours", 0, on_change=tidy_time)
+        whole_number(m, "Minutes \\*", "minutes", 0, on_change=tidy_time)
         c, t = st.columns(2)
-        current = c.number_input("Current page", min_value=0, value=None)
-        total = t.number_input("Total pages", min_value=1, value=None, key="total")
+        current = whole_number(c, "Current page", "current", 0)
+        total = whole_number(t, "Total pages", "total", 1)
         d, at = st.columns(2)
         date = d.date_input("Date", key="date")
         time = at.time_input("Time", key="time", step=60)
         default_title = session_title(time.hour)
-        session = st.text_input("Session title", placeholder=default_title) or default_title
+        session = st.text_input("Session title", placeholder=default_title, live=LIVE, key="session") or default_title
 
     if current and total and current > total:
         st.warning("Current page is past the total, so progress stats are left out.")
 
-    minutes = (state.hours or 0) * 60 + (state.minutes or 0)
+    minutes = (number("hours") or 0) * 60 + (number("minutes") or 0)
     missing = [name for name, value in [("pages read", pages), ("time spent", minutes)] if not value]
     if missing:
         st.info("Still needed: " + ", ".join(missing) + ".")

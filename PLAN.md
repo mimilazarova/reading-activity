@@ -57,7 +57,8 @@ If the current page is greater than total pages, show a warning and leave out th
 ## 4. Book lookup (`lookup.py`)
 
 **When it runs**
-- When you press Enter in the title field (or leave it), or click **"Look up book"**. Never while you type.
+- When you stop typing in the title field for 0.7 s (no Enter needed), or click **"Look up book"**.
+- **All fields count as you type:** text fields commit 0.4 s after you stop typing. The number fields are text fields that accept whole numbers only (Streamlit's number field has no live mode), and show a red note for anything else. Each has − and + buttons inside the right end of the box, like Streamlit's number field (`STEPPER_CSS` in `app.py`).
 - The button is disabled while the title field is empty. Photo detection (section 5) can still find a book without a typed title.
 
 **What it calls**
