@@ -45,3 +45,11 @@ def caption(title, pages, total_minutes, book="", author="", percent=None):
     if percent is not None:
         text += f" ({percent}% done)"
     return text + " #reading #booksky"
+
+
+MINUTES_PER_GLASS = 40  # a rough figure: one lifestyle site says 35-45 minutes, no study found
+
+
+def wine_glasses(minutes):
+    """How many glasses of wine the time equals, to one decimal (at least 0.1)."""
+    return max(0.1, round(minutes / MINUTES_PER_GLASS, 1))

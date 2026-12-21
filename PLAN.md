@@ -221,3 +221,11 @@ book_reading_activity/
 - Page counts per edition from Open Library
 - Streaks and totals (needs storage)
 - Using it from a phone on the home network (open port 8501 in firewalld) or on Streamlit Community Cloud (password gate, secrets)
+
+## Wine equivalent (last group in the gallery)
+
+- **What:** its own group under the stickers, after a divider and titled "Wine equivalent". It has the usual header (session title, date, book line) and two numbers (pages and time), then the glasses of wine as one group: the number with GLASS (for exactly 1) or GLASSES under it, and the row of drawn wine glasses to the right of both (whole ones full, the last one part full). There is no note about the rate on the image.
+- **Formats:** overlay, stats card and sticker (the same three looks and modes as the rest). With no photo, only the sticker.
+- **Rate:** `MINUTES_PER_GLASS = 40` in `stats.py`. Research found no study. The only direct answer was one lifestyle site (35 to 45 minutes a glass, no source); the "one drink an hour" figure is how fast the liver clears alcohol, not drinking speed. The rate isn't printed on the image, so change it in `stats.py` if you find a better one.
+- **Count:** time / 40, one decimal, at least 0.1. A glass is the usual 150 ml pour.
+- **Limit:** at most 10 glasses are drawn; more than that adds a "+" after the row.

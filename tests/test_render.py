@@ -20,7 +20,7 @@ def test_every_ratio_and_format():
         assert all(image.size == size for image in images["Overlay"].values())
         assert list(images["Stats card"]) == ["Session", "Progress", "Minimal"]
         for image in images["Stats card"].values():  # card sized: it fits its content, not the ratio
-            assert image.width < 1080 + 2 * 92 and image.height < image.width
+            assert image.width < 1080 + 2 * 92 and image.height < 1080
 
 
 def test_sticker_is_transparent():
@@ -54,7 +54,7 @@ def test_progress_skipped_without_pages():
 
 def test_no_photo_makes_only_stickers():
     images = render_all(None, DATA)
-    assert list(images) == ["Sticker"] and len(images["Sticker"]) == 4
+    assert list(images) == ["Sticker", "Wine equivalent"] and len(images["Sticker"]) == 4
 
 
 def test_midnight_fades_in_at_the_bottom():
@@ -98,3 +98,17 @@ def test_dark_card_text_is_moonlight():
     card = render_all(PHOTO, DATA, mode="dark")["Stats card"]["Session"]
     colours = {c for _, c in card.getcolors(card.width * card.height)}
     assert ImageColor.getrgb(MOONLIGHT) in colours
+
+
+def test_wine_equivalent_group():
+    group = render_all(PHOTO, DATA)["Wine equivalent"]
+    assert list(group) == ["Overlay", "Stats card", "Sticker"]
+    assert list(render_all(None, DATA)["Wine equivalent"]) == ["Sticker"]
+    assert group["Sticker"].getchannel("A").getextrema()[0] == 0  # transparent
+
+
+def test_wine_block_has_stats_and_glasses():
+    session = render_all(None, DATA)["Sticker"]["Session"]
+    wine = render_all(None, DATA)["Wine equivalent"]["Sticker"]
+    assert wine.height > session.height  # the same header and numbers, plus the row of glasses
+    assert render_all(None, {**DATA, "minutes": 1200})["Wine equivalent"]["Sticker"].width == 1080

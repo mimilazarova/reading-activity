@@ -37,3 +37,10 @@ def test_caption():
     assert caption("Evening Read", 42, 65, "The Hobbit", "Tolkien", 68) == (
         "Evening Read: 42 pages of The Hobbit by Tolkien (68% done) #reading #booksky"
     )
+
+
+def test_wine_glasses():
+    from stats import wine_glasses
+    assert wine_glasses(40) == 1.0
+    assert wine_glasses(100) == 2.5
+    assert wine_glasses(1) == 0.1  # never shows 0

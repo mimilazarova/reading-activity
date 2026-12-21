@@ -3,9 +3,9 @@
 from functools import lru_cache, partial
 from pathlib import Path
 
-from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont, ImageOps
 
-from stats import duration, pace, progress
+from stats import duration, pace, progress, wine_glasses
 
 FONT = Path(__file__).parent / "fonts" / "Raleway.ttf"
 ORANGE = "#D49A5B"  # orange wine amber, the only text colour
@@ -18,6 +18,7 @@ SAGE = (155, 168, 160, 255)  # silver sage, the empty part of the progress bar
 LINING = ["lnum"]  # Raleway's default digits sit at uneven heights
 RATIOS = {"9:16": (1080, 1920), "4:5": (1080, 1350), "1:1": (1080, 1080)}  # Instagram
 PRESETS = ["Session", "Progress", "Minimal"]
+MAX_GLASSES = 10  # more than this and the row of glasses would get too small
 WIDTH = 1080  # the stats block is drawn at this width, then scaled
 
 
@@ -53,12 +54,14 @@ def big_numbers(preset, data):
             (duration(data["minutes"]), "TIME"),
             (str(pace(data["pages"], data["minutes"])), "PAGES / HOUR"),
         ]
+    if preset == "Wine":
+        return [(pages, "PAGES"), (duration(data["minutes"]), "TIME")]  # the glasses are drawn below
     if preset == "Progress":
         done = progress(data["current"], data["total"])
         if not done:
             return None
         return [(pages, "PAGES"), (f"{done[0]}%", "COMPLETE"), (str(done[1]), "PAGES LEFT")]
-    return [(f"{pages} pages", "")]
+    return [(f"{pages} pages", "")]  # Minimal, and Wine, which draws itself
 
 
 def write(draw, x, y, value, size, anchor="ls", color=ORANGE):
@@ -107,6 +110,46 @@ def tall_sticker(data):
     return layer.crop((0, 0, width, y + 30))
 
 
+def glass(height, fraction, color):
+    """A wine glass outline, with wine filling `fraction` (0 to 1) of it from the bottom."""
+    k = 3  # drawn 3x as big and scaled down, so the edges are smooth
+    h = height * k
+    w = int(h * 0.5)
+    bowl = int(h * 0.58)
+    wine = Image.new("L", (w, h), 0)
+    outline = Image.new("L", (w, h), 0)
+    points = [(w / 2 + (w / 2) * (1 - (i / 30) ** 2) ** 0.5 * s, bowl * i / 30)
+              for s in (1, -1) for i in (range(31) if s == 1 else range(30, -1, -1))]
+    ImageDraw.Draw(wine).polygon(points, fill=255)
+    top = bowl * (1 - 0.85 * fraction)  # wine never fills the glass to the brim
+    ImageDraw.Draw(wine).rectangle((0, 0, w, top), fill=0)
+    line = max(3, h // 40)
+    d = ImageDraw.Draw(outline)
+    d.line(points + [points[0]], fill=255, width=line, joint="curve")
+    d.line((w / 2, bowl, w / 2, h * 0.9), fill=255, width=line)
+    d.line((w * 0.22, h * 0.92, w * 0.78, h * 0.92), fill=255, width=line + 2)
+    mask = ImageChops.lighter(wine, outline)
+    tile = Image.new("RGBA", (w, h), ImageColor.getrgb(color))
+    tile.putalpha(mask)
+    return tile.resize((w // k, h // k), Image.LANCZOS)
+
+
+def wine_row(layer, x, bottom, room, glasses, color):
+    """Draws the glasses in a row from x, `room` wide, standing on `bottom`: whole ones full,
+    the last one part full."""
+    whole = int(glasses)
+    shown = min(MAX_GLASSES, whole + (glasses > whole))
+    height = min(150, int(room / shown / 0.5 * 0.9))
+    width = int(height * 0.5)
+    gap = min(width * 0.45, (room - shown * width) / max(1, shown - 1))
+    for i in range(shown):
+        fraction = 1 if i < whole else glasses - whole
+        layer.alpha_composite(glass(height, fraction, color), (int(x + i * (width + gap)), bottom - height))
+    if glasses > MAX_GLASSES:
+        ImageDraw.Draw(layer).text((x + shown * (width + gap), bottom - height * 0.45), "+",
+                                   font=font(60), fill=color, anchor="lm", features=LINING)
+
+
 def stats_block(preset, data, color=ORANGE):
     """The stats on a transparent 1080px wide layer, or None if skipped."""
     numbers = big_numbers(preset, data)
@@ -152,6 +195,16 @@ def stats_block(preset, data, color=ORANGE):
             text(pad + i * column, y + 56, label, 26)
         y += 80
 
+    if preset == "Wine":
+        # the number with GLASS/GLASSES under it, and the drawn glasses to the right of both
+        glasses = wine_glasses(data["minutes"])
+        value, label = f"{glasses:g}", "GLASS" if glasses == 1 else "GLASSES"
+        y += 130
+        text(pad, y, value, 110)
+        text(pad, y + 48, label, 30)
+        left = pad + max(draw.textlength(value, font=font(110)), draw.textlength(label, font=font(30))) + 50
+        wine_row(layer, left, y + 48, WIDTH - pad - left, glasses, color)
+        y += 48
     if preset == "Progress":
         percent = progress(data["current"], data["total"])[0]
         y += 16
@@ -256,4 +309,10 @@ def render_all(photo, data, ratio="9:16", position=50, mode="dark"):
             images["Stats card"][preset] = card(preset, data, mode)
         images["Sticker"][preset] = block
     images["Sticker"]["Tall"] = tall_sticker(data)
+    # the wine equivalent comes last, as its own group: the same three formats
+    wine = stats_block("Wine", data)
+    images["Wine equivalent"] = {"Sticker": wine}
+    if base:
+        images["Wine equivalent"] = {"Overlay": overlay(base, wine),
+                                     "Stats card": card("Wine", data, mode), "Sticker": wine}
     return images

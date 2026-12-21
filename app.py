@@ -116,14 +116,13 @@ def watch_theme():
         st.rerun()
 
 
-def show_logo(dark):
-    """The cat logo: the moonlight version on a light page, midnight on a dark one.
+def show_logo(name):
+    """The cat logo: logos/moonlight.* (light), midnight.* (dark) or christmas.* (Christmas mode).
 
-    Drop moonlight.* and midnight.* (png, svg, jpg or webp) into logos/."""
-    name = "midnight" if dark else "moonlight"
+    Any of png, svg, jpg or webp."""
     found = sorted(Path(__file__).parent.glob(f"logos/{name}.*"))
     if found:
-        st.image(str(found[0]), width=140, alt="Reading Activity logo")
+        st.image(str(found[0]), width=140 if name == "christmas" else 210, alt="Reading Activity logo")  # light and dark 1.5x
     else:
         with st.container(border=True, width=140, height=140,
                           horizontal_alignment="center", vertical_alignment="center"):
@@ -140,7 +139,7 @@ with st.container(horizontal_alignment="center"), st.container(width=1100):
     if christmas:
         st.html(CHRISTMAS_CSS)
     with st.container(horizontal_alignment="center"):
-        show_logo(dark=christmas or st.context.theme.type == "dark")
+        show_logo("christmas" if christmas else "midnight" if st.context.theme.type == "dark" else "moonlight")
         st.title("🎄 Reading Activity 🎄" if christmas else "Reading Activity",
                  anchor=False, text_alignment="center")
         st.toggle("Christmas mode", value=CHRISTMAS_AT_START, key="christmas")
